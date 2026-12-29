@@ -27,13 +27,7 @@ export type BatchStatus =
 
 export type IbcSize = '50L' | '100L' | '150L' | '300L' | '500L' | '1000L' | '1500L';
 
-export type IbcStatus =
-    | 'Available'
-    | 'Reserved'
-    | 'In Use'
-    | 'Cleaning'
-    | 'Under Inspection'
-    | 'Maintenance';
+export type IbcStatus = 'Available' | 'Reserved' | 'In Use' | 'Cleaning';
 
 export type MachineStatus = 'Running' | 'Idle' | 'Maintenance' | 'Breakdown';
 

@@ -17,6 +17,7 @@ import {
     History,
     Layers,
     LayoutDashboard,
+    LogOut,
     Menu,
     Package,
     PanelLeftClose,
@@ -49,7 +50,8 @@ import {
     TooltipTrigger,
 } from '@/Components/ui/tooltip';
 import { erpService } from '@/services/erpService';
-import type { BreadcrumbItem, NotificationItem } from '@/types';
+import { FlashToast } from '@/Components/shared/FlashToast';
+import type { AuthProps, BreadcrumbItem, NotificationItem } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -57,6 +59,8 @@ interface NavItem {
     href: string;
     icon: React.ComponentType<{ className?: string }>;
     matchPrefix?: string;
+    /** Module key checked against the signed-in user's allowed modules. */
+    module: string;
 }
 
 interface NavGroup {
@@ -69,42 +73,42 @@ const NAV_GROUPS: NavGroup[] = [
     {
         id: 'main',
         label: 'Main',
-        items: [{ label: 'Dashboard', href: '/', icon: LayoutDashboard }],
+        items: [{ label: 'Dashboard', href: '/', icon: LayoutDashboard, module: 'dashboard' }],
     },
     {
         id: 'assets',
         label: 'Assets',
         items: [
-            { label: 'Products', href: '/products', icon: Pill, matchPrefix: '/products' },
-            { label: 'IBC Management', href: '/ibcs', icon: Box, matchPrefix: '/ibcs' },
-            { label: 'Machine Management', href: '/machines', icon: Cpu, matchPrefix: '/machines' },
-            { label: 'Raw Materials', href: '/raw-materials', icon: FlaskConical, matchPrefix: '/raw-materials' },
-            { label: 'Warehouses', href: '/warehouses', icon: Warehouse, matchPrefix: '/warehouses' },
+            { label: 'Products', href: '/products', icon: Pill, matchPrefix: '/products', module: 'products' },
+            { label: 'IBC Management', href: '/ibcs', icon: Box, matchPrefix: '/ibcs', module: 'ibcs' },
+            { label: 'Machine Management', href: '/machines', icon: Cpu, matchPrefix: '/machines', module: 'machines' },
+            { label: 'Raw Materials', href: '/raw-materials', icon: FlaskConical, matchPrefix: '/raw-materials', module: 'raw-materials' },
+            { label: 'Warehouses', href: '/warehouses', icon: Warehouse, matchPrefix: '/warehouses', module: 'warehouses' },
         ],
     },
     {
         id: 'sections',
         label: 'Production Sections',
         items: [
-            { label: 'Dispensing', href: '/sections/dispensing', icon: Scale },
-            { label: 'Granulation', href: '/sections/granulation', icon: Layers },
-            { label: 'Blending', href: '/sections/blending', icon: Cog },
-            { label: 'Compression', href: '/sections/compression', icon: Factory },
-            { label: 'Coating', href: '/sections/coating', icon: Sparkles },
-            { label: 'Sugar Preparation', href: '/sections/sugar-preparation', icon: Candy },
+            { label: 'Dispensing', href: '/sections/dispensing', icon: Scale, module: 'sections' },
+            { label: 'Granulation', href: '/sections/granulation', icon: Layers, module: 'sections' },
+            { label: 'Blending', href: '/sections/blending', icon: Cog, module: 'sections' },
+            { label: 'Compression', href: '/sections/compression', icon: Factory, module: 'sections' },
+            { label: 'Coating', href: '/sections/coating', icon: Sparkles, module: 'sections' },
+            { label: 'Sugar Preparation', href: '/sections/sugar-preparation', icon: Candy, module: 'sections' },
         ],
     },
     {
         id: 'planning',
         label: 'Planning & Management',
         items: [
-            { label: 'Batch Planning', href: '/batches', icon: Package, matchPrefix: '/batches' },
-            { label: 'Intelligent Scheduler', href: '/scheduler', icon: Sliders },
-            { label: 'Schedule Calendar', href: '/calendar', icon: CalendarDays },
-            { label: 'Reports & Analytics', href: '/reports', icon: BarChart3 },
-            { label: 'Users & Roles', href: '/users', icon: Users },
-            { label: 'Activity Logs', href: '/activity-logs', icon: History },
-            { label: 'Settings', href: '/settings', icon: Settings },
+            { label: 'Batch Planning', href: '/batches', icon: Package, matchPrefix: '/batches', module: 'batches' },
+            { label: 'Intelligent Scheduler', href: '/scheduler', icon: Sliders, module: 'scheduler' },
+            { label: 'Schedule Calendar', href: '/calendar', icon: CalendarDays, module: 'calendar' },
+            { label: 'Reports & Analytics', href: '/reports', icon: BarChart3, module: 'reports' },
+            { label: 'Users & Roles', href: '/users', icon: Users, module: 'users' },
+            { label: 'Activity Logs', href: '/activity-logs', icon: History, module: 'activity-logs' },
+            { label: 'Settings', href: '/settings', icon: Settings, module: 'settings' },
         ],
     },
 ];
@@ -116,8 +120,20 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ title, breadcrumbs = [], children }: AppLayoutProps) {
-    const { url } = usePage();
-    const currentPath = url.split('?')[0];
+    const page = usePage();
+    const { auth } = page.props as unknown as { auth: AuthProps };
+    const currentPath = page.url.split('?')[0];
+    const currentUser = auth?.user ?? null;
+    const allowedModules = auth?.modules ?? [];
+
+    const visibleGroups = React.useMemo(
+        () =>
+            NAV_GROUPS.map((group) => ({
+                ...group,
+                items: group.items.filter((item) => allowedModules.includes(item.module)),
+            })).filter((group) => group.items.length > 0),
+        [allowedModules]
+    );
 
     const [collapsed, setCollapsed] = React.useState(false);
     const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -218,7 +234,7 @@ export default function AppLayout({ title, breadcrumbs = [], children }: AppLayo
 
                 {/* Navigation Groups */}
                 <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-                    {NAV_GROUPS.map((group) => {
+                    {visibleGroups.map((group) => {
                         const isExpanded = expandedGroups[group.id] ?? true;
 
                         return (
@@ -296,15 +312,15 @@ export default function AppLayout({ title, breadcrumbs = [], children }: AppLayo
                         )}
                     >
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-700 text-xs font-semibold text-white">
-                            TA
+                            {currentUser?.initials ?? '—'}
                         </div>
                         {!isCompact && (
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium text-white truncate">
-                                    Tanvir Ahmed
+                                    {currentUser?.name ?? 'Guest'}
                                 </p>
                                 <p className="text-[11px] text-slate-400 truncate">
-                                    Production Planner
+                                    {currentUser?.role ?? 'Unauthenticated'}
                                 </p>
                             </div>
                         )}
@@ -544,49 +560,72 @@ export default function AppLayout({ title, breadcrumbs = [], children }: AppLayo
                                         className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-left hover:bg-slate-50 cursor-pointer"
                                     >
                                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
-                                            TA
+                                            {currentUser?.initials ?? '—'}
                                         </div>
                                         <div className="hidden sm:block">
                                             <p className="text-xs font-medium text-slate-800 leading-none">
-                                                Tanvir Ahmed
+                                                {currentUser?.name ?? 'Guest'}
                                             </p>
                                             <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
-                                                Production Planner
+                                                {currentUser?.role ?? 'Guest'}
                                             </p>
                                         </div>
                                         <ChevronDown className="h-3.5 w-3.5 text-slate-400 hidden sm:block" />
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuContent align="end" className="w-60">
                                     <DropdownMenuLabel>
                                         <p className="text-xs font-semibold text-slate-900">
-                                            Tanvir Ahmed
+                                            {currentUser?.name ?? 'Guest'}
                                         </p>
                                         <p className="text-[11px] font-normal text-slate-500">
-                                            tanvir.ahmed@pharmaplan.erp
+                                            {currentUser?.email}
+                                        </p>
+                                        <p className="mt-1 inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                                            {currentUser?.role}
+                                            {currentUser?.employeeId ? ` • ${currentUser.employeeId}` : ''}
                                         </p>
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={() => router.visit('/batches')}>
-                                        <Package className="h-4 w-4 text-slate-500" />
-                                        <span>Batch Planning Queue</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => router.visit('/scheduler')}>
-                                        <Sliders className="h-4 w-4 text-slate-500" />
-                                        <span>Intelligent Scheduler</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => router.visit('/users')}>
-                                        <ShieldCheck className="h-4 w-4 text-slate-500" />
-                                        <span>Roles & Permissions</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => router.visit('/settings')}>
-                                        <Settings className="h-4 w-4 text-slate-500" />
-                                        <span>Plant Settings</span>
-                                    </DropdownMenuItem>
+                                    {allowedModules.includes('batches') && (
+                                        <DropdownMenuItem onSelect={() => router.visit('/batches')}>
+                                            <Package className="h-4 w-4 text-slate-500" />
+                                            <span>Batch Planning Queue</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {allowedModules.includes('scheduler') && (
+                                        <DropdownMenuItem onSelect={() => router.visit('/scheduler')}>
+                                            <Sliders className="h-4 w-4 text-slate-500" />
+                                            <span>Intelligent Scheduler</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {allowedModules.includes('users') && (
+                                        <DropdownMenuItem onSelect={() => router.visit('/users')}>
+                                            <ShieldCheck className="h-4 w-4 text-slate-500" />
+                                            <span>Roles & Permissions</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {allowedModules.includes('settings') && (
+                                        <DropdownMenuItem onSelect={() => router.visit('/settings')}>
+                                            <Settings className="h-4 w-4 text-slate-500" />
+                                            <span>Plant Settings</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {allowedModules.includes('activity-logs') && (
+                                        <DropdownMenuItem onSelect={() => router.visit('/activity-logs')}>
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                            <span>UI-First Demo Session</span>
+                                        </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={() => router.visit('/activity-logs')}>
-                                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                        <span>UI-First Demo Session</span>
+                                    <DropdownMenuItem
+                                        onSelect={() =>
+                                            router.post('/logout', {}, { preserveScroll: false })
+                                        }
+                                        className="text-red-600 focus:text-red-700"
+                                    >
+                                        <LogOut className="h-4 w-4" />
+                                        <span>Sign Out</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -650,6 +689,8 @@ export default function AppLayout({ title, breadcrumbs = [], children }: AppLayo
                     <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto">
                         {children}
                     </main>
+
+                    <FlashToast />
                 </div>
             </div>
         </TooltipProvider>

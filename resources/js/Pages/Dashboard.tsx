@@ -386,7 +386,7 @@ export default function Dashboard() {
                                 </Link>
                             </CardHeader>
                             <CardContent>
-                                <div className="grid grid-cols-4 gap-2 text-center">
+                                <div className="grid grid-cols-3 gap-2 text-center">
                                     <div className="rounded border border-emerald-200 bg-emerald-50/60 p-2">
                                         <p className="text-lg font-bold text-emerald-800 tabular-nums">
                                             {ibcOverview.available}
@@ -404,12 +404,6 @@ export default function Dashboard() {
                                             {ibcOverview.cleaning}
                                         </p>
                                         <p className="text-[10px] font-medium text-amber-700">Cleaning</p>
-                                    </div>
-                                    <div className="rounded border border-indigo-200 bg-indigo-50/70 p-2">
-                                        <p className="text-lg font-bold text-indigo-800 tabular-nums">
-                                            {ibcOverview.underInspection}
-                                        </p>
-                                        <p className="text-[10px] font-medium text-indigo-700">Inspection</p>
                                     </div>
                                 </div>
                             </CardContent>

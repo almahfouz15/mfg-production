@@ -17,9 +17,8 @@ export interface IbcCleaningLog {
     durationMinutes: number;
     previousBatchCode: string;
     previousProductName: string;
-    cleaningMethod: 'CIP Automated Wash' | 'Manual GMP Wash & Sanitize' | 'Swab Verification';
-    qaVerifiedBy: string;
-    result: 'Passed' | 'Pending Swab';
+    cleaningMethod: 'CIP Automated Wash' | 'Manual GMP Wash & Sanitize';
+    result: 'Completed' | 'In Progress';
 }
 
 export interface IbcAssignmentLog {
@@ -34,6 +33,7 @@ export interface IbcAssignmentLog {
 export interface IbcRecord {
     id: string;
     ibcCode: string;
+    name: string;
     size: IbcSize;
     status: IbcStatus;
     currentLocation: string;

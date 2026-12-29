@@ -27,19 +27,18 @@ const ACTIVE_PAIRS: Array<{ batchCode: string; productName: string; section: Pro
 ];
 
 export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
-    const num = idx + 1;
-    const id = `IBC-${String(num).padStart(3, '0')}`;
     const size = SIZES[idx % SIZES.length];
+    // Per-size numbering: IBC-001-50L, IBC-001-100L, IBC-002-50L, ...
+    const num = Math.floor(idx / SIZES.length) + 1;
+    const id = `IBC-${String(num).padStart(3, '0')}-${size}`;
     const compat = COMPAT_GROUPS[idx % COMPAT_GROUPS.length];
 
     // Deterministic realistic status distribution across 120 IBCs:
-    // ~48 Available, ~34 In Use, ~12 Reserved, ~14 Cleaning (90-min post-compression), ~7 Under Inspection, ~5 Maintenance
+    // ~60 Available, ~34 In Use, ~12 Reserved, ~14 Cleaning (90-min post-compression)
     let status: IbcStatus = 'Available';
     if (idx < 34) status = 'In Use';
     else if (idx < 46) status = 'Reserved';
     else if (idx < 60) status = 'Cleaning';
-    else if (idx < 67) status = 'Under Inspection';
-    else if (idx < 72) status = 'Maintenance';
     else status = 'Available';
 
     const activePair = ACTIVE_PAIRS[idx % ACTIVE_PAIRS.length];
@@ -51,18 +50,14 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
             ? `IBC Clean Staging Rack ${String((idx % 8) + 1).padStart(2, '0')}`
             : status === 'Cleaning'
               ? `IBC Wash Bay ${String((idx % 4) + 1).padStart(2, '0')} (Post-Compression CIP)`
-              : status === 'Under Inspection'
-                ? 'QA Swab & Release Bay'
-                : status === 'Maintenance'
-                  ? 'Engineering Seal & Valve Workshop'
-                  : status === 'Reserved'
-                    ? 'Granulation Staging Zone'
-                    : activePair.location;
+              : status === 'Reserved'
+                ? 'Granulation Staging Zone'
+                : activePair.location;
 
     const currentSection =
         status === 'Cleaning'
             ? 'IBC Wash Bay'
-            : status === 'Available' || status === 'Under Inspection' || status === 'Maintenance'
+            : status === 'Available'
               ? 'IBC Staging'
               : status === 'Reserved'
                 ? 'granulation'
@@ -76,15 +71,12 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
             ? 'Ready Now'
             : status === 'Cleaning'
               ? `In ${remainingMins} min (90m cycle)`
-              : status === 'Under Inspection'
-                ? 'Today 17:45 (Pending QA Swab)'
-                : status === 'Maintenance'
-                  ? '2026-12-20 08:00'
-                  : 'After Compression + 90m Clean';
+              : 'After Compression + 90m Clean';
 
     return {
         id,
-        ibcCode: `${id}-${size}`,
+        ibcCode: id,
+        name: `SS ${size.replace('L', '')} IBC`,
         size,
         status,
         currentLocation: location,
@@ -117,7 +109,7 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
                     : status === 'In Use'
                       ? `Assigned to ${assignedBatchCode} (Granulation → Blending → Compression continuous IBC assignment).`
                       : status === 'Available'
-                        ? 'QA swab passed after 90-minute post-compression cleaning; released to Clean Staging.'
+                        ? '90-minute post-compression cleaning cycle completed; released to Clean Staging.'
                         : `Status updated to ${status}.`,
                 operator: idx % 2 === 0 ? 'Md. Ashraful Alam' : 'Sharmin Akter',
             },
@@ -135,8 +127,8 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
                 timestamp: '2026-12-17 19:00',
                 status: 'Available',
                 location: 'IBC Clean Staging Rack',
-                notes: 'Post-cleaning QA visual & TOC swab release approved.',
-                operator: 'Dr. Nusrat Jahan (QA)',
+                notes: 'Post-cleaning cycle finished; container released to clean staging.',
+                operator: 'Sharmin Akter',
             },
         ],
         cleaningHistory: [
@@ -148,8 +140,7 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
                 previousBatchCode: 'B-2026-1118',
                 previousProductName: 'Metformin HCl 500mg',
                 cleaningMethod: 'CIP Automated Wash',
-                qaVerifiedBy: 'Dr. Nusrat Jahan',
-                result: isCleaning ? 'Pending Swab' : 'Passed',
+                result: isCleaning ? 'In Progress' : 'Completed',
             },
             {
                 id: `${id}-CLN-2`,
@@ -159,8 +150,7 @@ export const IBCS: IbcRecord[] = Array.from({ length: 120 }, (_, idx) => {
                 previousBatchCode: 'B-2026-1074',
                 previousProductName: 'Paracetamol 500mg',
                 cleaningMethod: 'CIP Automated Wash',
-                qaVerifiedBy: 'Farhana Yasmin',
-                result: 'Passed',
+                result: 'Completed',
             },
         ],
         assignmentHistory: [

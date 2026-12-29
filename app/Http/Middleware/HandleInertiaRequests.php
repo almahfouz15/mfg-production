@@ -37,7 +37,28 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            'auth' => [
+                'user' => $request->user()
+                    ? [
+                        'id' => $request->user()->id,
+                        'name' => $request->user()->name,
+                        'email' => $request->user()->email,
+                        'employeeId' => $request->user()->employee_id,
+                        'role' => $request->user()->role->value,
+                        'department' => $request->user()->department,
+                        'initials' => collect(preg_split('/\s+/', $request->user()->name))
+                            ->filter()
+                            ->take(2)
+                            ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                            ->implode(''),
+                    ]
+                    : null,
+                'modules' => $request->user()?->role->modules() ?? [],
+            ],
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+            ],
         ];
     }
 }

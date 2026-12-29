@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { type LegacyColumnDef } from '@tanstack/react-table/legacy';
-import { Cpu, Edit3, Eye, Plus, Wrench } from 'lucide-react';
+import { Cpu, Eye, Plus, Wrench } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
 import { DataTable } from '@/Components/shared/DataTable';
 import { KpiCard } from '@/Components/shared/KpiCard';
@@ -27,8 +27,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
-import { erpService } from '@/services/erpService';
-import type { Machine, MachineStatus, ProductionSectionId } from '@/types';
+import type { Machine, ProductionSectionId } from '@/types';
 
 const SECTION_MAP: Record<ProductionSectionId, string> = {
     dispensing: 'Dispensing',
@@ -39,100 +38,47 @@ const SECTION_MAP: Record<ProductionSectionId, string> = {
     'sugar-preparation': 'Sugar Preparation',
 };
 
-export default function MachinesIndex() {
-    const [machines, setMachines] = React.useState<Machine[]>(() => erpService.getMachines());
+interface Props {
+    machines: Machine[];
+    /** Next free short Machine ID per production section, e.g. compression => MCH-CMP-09. */
+    suggestedIds: Record<string, string>;
+}
+
+export default function MachinesIndex({ machines, suggestedIds }: Props) {
     const [sectionFilter, setSectionFilter] = React.useState<string>('all');
     const [statusFilter, setStatusFilter] = React.useState<string>('all');
 
     const [formOpen, setFormOpen] = React.useState(false);
-    const [editingMachine, setEditingMachine] = React.useState<Machine | null>(null);
 
-    const [machineCode, setMachineCode] = React.useState('');
-    const [name, setName] = React.useState('');
-    const [sectionId, setSectionId] = React.useState<ProductionSectionId>('compression');
-    const [subType, setSubType] = React.useState('');
-    const [status, setStatus] = React.useState<MachineStatus>('Idle');
-    const [capacityLabel, setCapacityLabel] = React.useState('');
-    const [nextMaint, setNextMaint] = React.useState('2026-12-28');
+    const { data, setData, post, processing, reset, clearErrors, errors } = useForm({
+        id: '',
+        section: 'compression' as ProductionSectionId,
+        name: '',
+        capacity: '',
+    });
+
+    const suggestedId = suggestedIds[data.section] ?? 'MCH-CMP-01';
 
     const openCreate = () => {
-        setEditingMachine(null);
-        setMachineCode(`MCH-NEW-${machines.length + 1}`);
-        setName('');
-        setSectionId('compression');
-        setSubType('Rotary Tablet Press');
-        setStatus('Idle');
-        setCapacityLabel('250,000 tab/hr');
-        setNextMaint('2026-12-28');
-        setFormOpen(true);
-    };
-
-    const openEdit = (m: Machine, e: React.MouseEvent) => {
-        e.stopPropagation();
-        setEditingMachine(m);
-        setMachineCode(m.machineCode);
-        setName(m.name);
-        setSectionId(m.sectionId);
-        setSubType(m.subType);
-        setStatus(m.status);
-        setCapacityLabel(m.capacityLabel);
-        setNextMaint(m.nextMaintenanceDate);
+        clearErrors();
+        setData({
+            id: suggestedIds['compression'] ?? 'MCH-CMP-01',
+            section: 'compression',
+            name: '',
+            capacity: '',
+        });
         setFormOpen(true);
     };
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) return;
-
-        if (editingMachine) {
-            setMachines((prev) =>
-                prev.map((m) =>
-                    m.id === editingMachine.id
-                        ? {
-                              ...m,
-                              machineCode,
-                              name,
-                              sectionId,
-                              sectionLabel: SECTION_MAP[sectionId],
-                              subType,
-                              status,
-                              capacityLabel,
-                              nextMaintenanceDate: nextMaint,
-                              availabilityLabel:
-                                  status === 'Idle'
-                                      ? 'Available Immediately'
-                                      : status === 'Running'
-                                        ? 'Occupied (Current Run)'
-                                        : status === 'Maintenance'
-                                          ? 'Scheduled PM Window'
-                                          : 'Breakdown — Repair Active',
-                          }
-                        : m
-                )
-            );
-        } else {
-            const newId = `MCH-${machines.length + 1}`;
-            const created: Machine = {
-                ...machines[0],
-                id: newId,
-                machineCode,
-                name,
-                sectionId,
-                sectionLabel: SECTION_MAP[sectionId],
-                subType,
-                status,
-                capacityLabel,
-                nextMaintenanceDate: nextMaint,
-                currentBatchCode: null,
-                currentBatchId: null,
-                currentProductName: null,
-                availabilityLabel: status === 'Idle' ? 'Available Immediately' : status,
-                nextAvailableAt: status === 'Idle' ? 'Now' : 'Pending',
-                utilizationPct: status === 'Idle' ? 0 : 80,
-            };
-            setMachines((prev) => [created, ...prev]);
-        }
-        setFormOpen(false);
+        post('/machines', {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setFormOpen(false);
+            },
+        });
     };
 
     const filteredMachines = React.useMemo(
@@ -236,15 +182,6 @@ export default function MachinesIndex() {
             enableSorting: false,
             cell: ({ row }) => (
                 <div className="flex items-center justify-end gap-1">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={(e) => openEdit(row.original, e)}
-                        title="Edit machine"
-                    >
-                        <Edit3 className="h-3.5 w-3.5" />
-                    </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
                         <Link
                             href={`/machines/${row.original.id}`}
@@ -267,7 +204,7 @@ export default function MachinesIndex() {
             <div className="space-y-5">
                 <PageHeader
                     title="Manufacturing Equipment & Qualification Registry"
-                    subtitle="38 validated machines across 6 production sections with real-time operational state, qualified SKUs, and PM windows."
+                    subtitle={`${machines.length} validated machines across 6 production sections with real-time operational state, qualified SKUs, and PM windows.`}
                     actions={
                         <Button size="sm" onClick={openCreate}>
                             <Plus className="h-4 w-4" />
@@ -360,15 +297,14 @@ export default function MachinesIndex() {
                     />
                 </Card>
 
-                {/* Add / Edit Machine Modal */}
+                {/* Add Machine Modal */}
                 <Dialog open={formOpen} onOpenChange={setFormOpen}>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>
-                                {editingMachine ? `Edit Machine — ${editingMachine.machineCode}` : 'Add Manufacturing Machine'}
-                            </DialogTitle>
+                            <DialogTitle>Add Manufacturing Machine</DialogTitle>
                             <DialogDescription>
-                                Update equipment status, section assignment, and maintenance schedule.
+                                Register a new machine in a production section. Machine IDs are unique per section — the
+                                same ID may be used in two different sections.
                             </DialogDescription>
                         </DialogHeader>
                         <form onSubmit={handleSave} className="space-y-3.5">
@@ -377,16 +313,27 @@ export default function MachinesIndex() {
                                     <Label htmlFor="m-code">Machine ID</Label>
                                     <Input
                                         id="m-code"
-                                        value={machineCode}
-                                        onChange={(e) => setMachineCode(e.target.value)}
+                                        value={data.id}
+                                        onChange={(e) => setData('id', e.target.value.toUpperCase())}
+                                        placeholder={suggestedId}
                                         required
                                     />
+                                    {errors.id ? (
+                                        <p className="text-[11px] font-medium text-red-600">{errors.id}</p>
+                                    ) : (
+                                        <p className="text-[11px] text-slate-500">
+                                            Next free ID for {SECTION_MAP[data.section]}: {suggestedId}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label>Production Section</Label>
                                     <Select
-                                        value={sectionId}
-                                        onValueChange={(v: ProductionSectionId) => setSectionId(v)}
+                                        value={data.section}
+                                        onValueChange={(v: ProductionSectionId) => {
+                                            setData('section', v);
+                                            setData('id', suggestedIds[v] ?? '');
+                                        }}
                                     >
                                         <SelectTrigger>
                                             <SelectValue />
@@ -399,60 +346,37 @@ export default function MachinesIndex() {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    {errors.section && (
+                                        <p className="text-[11px] font-medium text-red-600">{errors.section}</p>
+                                    )}
                                 </div>
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="m-name">Machine Name</Label>
                                 <Input
                                     id="m-name"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    placeholder="e.g. Korsch XM12 Small-Batch 09"
                                     required
                                 />
+                                {errors.name && (
+                                    <p className="text-[11px] font-medium text-red-600">{errors.name}</p>
+                                )}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="m-sub">Equipment Sub-Type</Label>
-                                    <Input
-                                        id="m-sub"
-                                        value={subType}
-                                        onChange={(e) => setSubType(e.target.value)}
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Current Status</Label>
-                                    <Select
-                                        value={status}
-                                        onValueChange={(v: MachineStatus) => setStatus(v)}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Running">Running</SelectItem>
-                                            <SelectItem value="Idle">Idle</SelectItem>
-                                            <SelectItem value="Maintenance">Maintenance</SelectItem>
-                                            <SelectItem value="Breakdown">Breakdown</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="m-cap">Rated Capacity</Label>
-                                    <Input
-                                        id="m-cap"
-                                        value={capacityLabel}
-                                        onChange={(e) => setCapacityLabel(e.target.value)}
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="m-pm">Next Maintenance Date</Label>
-                                    <Input
-                                        id="m-pm"
-                                        type="date"
-                                        value={nextMaint}
-                                        onChange={(e) => setNextMaint(e.target.value)}
-                                    />
-                                </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="m-cap">
+                                    Rated Capacity <span className="font-normal text-slate-400">(optional)</span>
+                                </Label>
+                                <Input
+                                    id="m-cap"
+                                    value={data.capacity}
+                                    onChange={(e) => setData('capacity', e.target.value)}
+                                    placeholder="e.g. 95,000 tab/hr"
+                                />
+                                {errors.capacity && (
+                                    <p className="text-[11px] font-medium text-red-600">{errors.capacity}</p>
+                                )}
                             </div>
                             <DialogFooter>
                                 <Button
@@ -462,8 +386,8 @@ export default function MachinesIndex() {
                                 >
                                     Cancel
                                 </Button>
-                                <Button type="submit">
-                                    {editingMachine ? 'Save Machine' : 'Add Machine'}
+                                <Button type="submit" disabled={processing}>
+                                    Add Machine
                                 </Button>
                             </DialogFooter>
                         </form>

@@ -84,8 +84,6 @@ export const erpService = {
                 available: IBCS.filter((i) => i.status === 'Available').length,
                 inUse: IBCS.filter((i) => i.status === 'In Use' || i.status === 'Reserved').length,
                 cleaning: IBCS.filter((i) => i.status === 'Cleaning').length,
-                underInspection: IBCS.filter((i) => i.status === 'Under Inspection').length,
-                maintenance: IBCS.filter((i) => i.status === 'Maintenance').length,
                 total: IBCS.length,
             },
             dailyTrend: DASHBOARD_DAILY_TREND,

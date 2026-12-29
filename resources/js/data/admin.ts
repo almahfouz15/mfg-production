@@ -101,13 +101,13 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     { id: 'NTF-1', title: 'Schedule v3 Pending Human Approval', message: 'Intelligent Scheduler generated SCHED-2026.12.18-v3 resolving 2 breakdown bottlenecks.', severity: 'info', timeAgo: '8m ago', read: false, href: '/scheduler' },
     { id: 'NTF-2', title: 'Machine Breakdown: Korsch XL200 Press 04', message: 'Main turret drive fault reported by Compression Shift B supervisor.', severity: 'critical', timeAgo: '14m ago', read: false, href: '/machines/MCH-CMP-04' },
     { id: 'NTF-3', title: 'Sugar Lot SUG-2026-091 Ready for QA', message: 'Separate drying completed at 0.18% moisture; awaiting QA release for PFS dispensing.', severity: 'warning', timeAgo: '42m ago', read: false, href: '/sections/sugar-preparation' },
-    { id: 'NTF-4', title: 'IBC-048-1000L Completed 90m Cleaning', message: 'CIP cycle finished; ready for QA swab verification before release.', severity: 'info', timeAgo: '1h ago', read: true, href: '/ibcs' },
+    { id: 'NTF-4', title: 'IBC-048-1000L Completed 90m Cleaning', message: 'CIP cycle finished; container returned to the available pool.', severity: 'info', timeAgo: '1h ago', read: true, href: '/ibcs' },
     { id: 'NTF-5', title: 'API-CEF-100 Below Reorder Level', message: 'Available balance dropped to 310 kg (Reorder: 500 kg).', severity: 'critical', timeAgo: '2h ago', read: true, href: '/raw-materials' },
 ];
 
 export const USERS: UserRecord[] = [
     { id: 'USR-01', name: 'Tanvir Ahmed', email: 'tanvir.ahmed@pharmaplan.erp', employeeId: 'EMP-1004', role: 'Production Planner', department: 'PPC & Scheduling', assignedSections: ['All Sections'], status: 'Active', lastActive: 'Online now' },
-    { id: 'USR-02', name: 'Dr. Nusrat Jahan', email: 'nusrat.jahan@pharmaplan.erp', employeeId: 'EMP-1011', role: 'QA/QC', department: 'Quality Assurance', assignedSections: ['Dispensing', 'Sugar Preparation', 'IBC QA'], status: 'Active', lastActive: '5m ago' },
+    { id: 'USR-02', name: 'Dr. Nusrat Jahan', email: 'nusrat.jahan@pharmaplan.erp', employeeId: 'EMP-1011', role: 'QA/QC', department: 'Quality Assurance', assignedSections: ['Dispensing', 'Sugar Preparation'], status: 'Active', lastActive: '5m ago' },
     { id: 'USR-03', name: 'Eng. Tariq Mahmud', email: 'tariq.mahmud@pharmaplan.erp', employeeId: 'EMP-1019', role: 'Admin', department: 'Manufacturing IT & Eng', assignedSections: ['All Sections'], status: 'Active', lastActive: '12m ago' },
     { id: 'USR-04', name: 'Sohel Rana', email: 'sohel.rana@pharmaplan.erp', employeeId: 'EMP-1032', role: 'Section Supervisor', department: 'Compression & Coating', assignedSections: ['Compression', 'Coating'], status: 'Active', lastActive: '18m ago' },
     { id: 'USR-05', name: 'Md. Ashraful Alam', email: 'ashraful.alam@pharmaplan.erp', employeeId: 'EMP-1041', role: 'Section Supervisor', department: 'Granulation & Blending', assignedSections: ['Granulation', 'Blending'], status: 'Active', lastActive: '25m ago' },
@@ -147,7 +147,7 @@ export const ROLE_PERMISSIONS: RolePermission[] = [
     },
     {
         role: 'QA/QC',
-        description: 'Releases quarantined raw materials, approves 90-minute post-compression IBC swab clearance, and releases PFS sugar.',
+        description: 'Releases quarantined raw materials and releases PFS sugar.',
         userCount: 4,
         permissions: { dashboard: true, productsManage: false, ibcManage: true, machineManage: false, warehouseManage: true, sectionOperate: false, batchPlan: false, schedulerApprove: false, qaRelease: true, reportsExport: true, usersAdmin: false, settingsManage: false },
     },
@@ -166,7 +166,7 @@ export const ACTIVITY_LOGS: ActivityLog[] = [
     { id: 'LOG-04', user: 'Kamrul Islam', userRole: 'Warehouse Operator', action: 'Issued', module: 'Raw Materials', timestamp: '2026-12-18 14:20:05', recordReference: 'MOV-101 / B-2026-1184', changeSummary: 'Issued 250 kg Metformin HCl USP (Lot MET-2611-A1) to Dispensing Booth 01' },
     { id: 'LOG-05', user: 'Md. Ashraful Alam', userRole: 'Section Supervisor', action: 'Assigned', module: 'IBC Management', timestamp: '2026-12-18 13:55:29', recordReference: 'IBC-001-50L', changeSummary: 'Docked IBC-001-50L to Granulation RMG-01 for batch B-2026-1178' },
     { id: 'LOG-06', user: 'Nadia Karim', userRole: 'Production Planner', action: 'Flagged Delay', module: 'Batch Planning', timestamp: '2026-12-18 13:12:00', recordReference: 'B-2026-1193', changeSummary: 'Marked batch Delayed (+210 min) due to API-CEF-100 available stock deficit' },
-    { id: 'LOG-07', user: 'Dr. Nusrat Jahan', userRole: 'QA/QC', action: 'Released', module: 'IBC Management', timestamp: '2026-12-18 12:45:18', recordReference: 'IBC-074-1500L', changeSummary: 'Verified 90-minute post-compression CIP wash & TOC swab; changed status to Available' },
+    { id: 'LOG-07', user: 'Sharmin Akter', userRole: 'Section Supervisor', action: 'Released', module: 'IBC Management', timestamp: '2026-12-18 12:45:18', recordReference: 'IBC-074-1500L', changeSummary: 'Completed 90-minute post-compression CIP wash; changed status to Available' },
     { id: 'LOG-08', user: 'Tanvir Ahmed', userRole: 'Production Planner', action: 'Updated', module: 'Product Routing', timestamp: '2026-12-18 11:30:40', recordReference: 'PRD-004 (FG-AMX-250P)', changeSummary: 'Confirmed 2-step blending & mandatory QA-released Sugar Preparation prior to PFS Dispensing' },
     { id: 'LOG-09', user: 'Eng. Tariq Mahmud', userRole: 'Admin', action: 'Updated', module: 'Settings', timestamp: '2026-12-18 10:05:11', recordReference: 'SYS-IBC-CLEAN', changeSummary: 'Verified mandatory post-compression IBC cleaning duration policy = 90 minutes' },
     { id: 'LOG-10', user: 'Tanvir Ahmed', userRole: 'Production Planner', action: 'Approved', module: 'Intelligent Scheduler', timestamp: '2026-12-18 08:15:00', recordReference: 'SCHED-2026.12.18-v2', changeSummary: 'Human approval granted for Shift B/C baseline production schedule' },

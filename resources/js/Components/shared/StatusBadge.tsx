@@ -40,7 +40,6 @@ const VARIANT_MAP: Record<
     'Low Stock': { variant: 'warning', dot: 'bg-amber-500' },
     Partial: { variant: 'warning', dot: 'bg-amber-500' },
     'Pending Approval': { variant: 'warning', dot: 'bg-amber-500' },
-    'Pending Swab': { variant: 'warning', dot: 'bg-amber-500' },
     High: { variant: 'warning' },
     Validation: { variant: 'purple' },
 

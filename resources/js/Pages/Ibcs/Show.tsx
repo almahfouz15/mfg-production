@@ -1,6 +1,5 @@
-import * as React from 'react';
-import { Link } from '@inertiajs/react';
-import { ArrowLeft, Box, CheckCircle2, Clock, History, Sparkles } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { ArrowLeft, Box, CheckCircle2, Clock, History, Sparkles, Trash2 } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { StatusBadge } from '@/Components/shared/StatusBadge';
@@ -8,16 +7,22 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/Components/ui/tabs';
-import { erpService } from '@/services/erpService';
-import type { IbcStatus } from '@/types';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/ui/select';
+import type { IbcRecord, IbcStatus } from '@/types';
 
 interface Props {
-    ibcId: string;
+    ibc: IbcRecord;
+    allowedStatuses: IbcStatus[];
 }
 
-export default function IbcShow({ ibcId }: Props) {
-    const ibc = React.useMemo(() => erpService.getIbcById(ibcId), [ibcId]);
-    const [status, setStatus] = React.useState<IbcStatus>(ibc.status);
+export default function IbcShow({ ibc, allowedStatuses = [] }: Props) {
+    const status = ibc.status;
 
     return (
         <AppLayout
@@ -47,22 +52,54 @@ export default function IbcShow({ ibcId }: Props) {
                                 <Button
                                     size="sm"
                                     variant="success"
-                                    onClick={() => setStatus('Under Inspection')}
+                                    onClick={() =>
+                                        router.patch(
+                                            `/ibcs/${ibc.id}/status`,
+                                            { status: 'Available' },
+                                            { preserveScroll: true }
+                                        )
+                                    }
                                 >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
                                     Complete 90m Wash
                                 </Button>
                             )}
-                            {status === 'Under Inspection' && (
-                                <Button
-                                    size="sm"
-                                    variant="success"
-                                    onClick={() => setStatus('Available')}
+                            {allowedStatuses.length > 0 && (
+                                <Select
+                                    value=""
+                                    onValueChange={(next: IbcStatus) =>
+                                        router.patch(
+                                            `/ibcs/${ibc.id}/status`,
+                                            { status: next },
+                                            { preserveScroll: true }
+                                        )
+                                    }
                                 >
-                                    <CheckCircle2 className="h-3.5 w-3.5" />
-                                    QA Release IBC
-                                </Button>
+                                    <SelectTrigger className="h-9 w-[190px] text-xs">
+                                        <SelectValue placeholder="Change status to…" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {allowedStatuses.map((s) => (
+                                            <SelectItem key={s} value={s}>
+                                                {s}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             )}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                onClick={() => {
+                                    if (window.confirm(`Remove ${ibc.ibcCode} from the fleet?`)) {
+                                        router.delete(`/ibcs/${ibc.id}`);
+                                    }
+                                }}
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Remove
+                            </Button>
                             <Button variant="outline" size="sm" asChild>
                                 <Link href="/ibcs">
                                     <ArrowLeft className="h-3.5 w-3.5" />
@@ -78,7 +115,7 @@ export default function IbcShow({ ibcId }: Props) {
                     <Card className="p-3.5">
                         <p className="text-[11px] uppercase text-slate-500">Capacity &amp; Grade</p>
                         <p className="mt-1 text-lg font-semibold text-slate-900">{ibc.size} (SS-316L)</p>
-                        <p className="text-xs text-slate-500">{ibc.compatibilityGroup}</p>
+                        <p className="text-xs text-slate-500">{ibc.name} • {ibc.compatibilityGroup}</p>
                     </Card>
                     <Card className="p-3.5">
                         <p className="text-[11px] uppercase text-slate-500">Assigned Batch</p>
@@ -118,7 +155,7 @@ export default function IbcShow({ ibcId }: Props) {
                         <span>→</span>
                         <span className="font-medium">Compression (IBC Discharged)</span>
                         <span>→</span>
-                        <Badge variant="warning">90m CIP Cleaning + QA Release</Badge>
+                        <Badge variant="warning">90m CIP Cleaning</Badge>
                         <span>→</span>
                         <span className="text-slate-600">Coating (No IBC)</span>
                     </div>
@@ -173,7 +210,7 @@ export default function IbcShow({ ibcId }: Props) {
                                     <Sparkles className="h-4 w-4 text-amber-600" />
                                     Post-Compression CIP Cleaning History
                                 </CardTitle>
-                                <CardDescription>90-minute validated cleaning cycles and QA swab verifications</CardDescription>
+                                <CardDescription>90-minute validated cleaning cycles</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className="overflow-x-auto">
@@ -185,7 +222,6 @@ export default function IbcShow({ ibcId }: Props) {
                                                 <th className="py-2 pr-4">Duration</th>
                                                 <th className="py-2 pr-4">Previous Batch</th>
                                                 <th className="py-2 pr-4">Method</th>
-                                                <th className="py-2 pr-4">QA Verified By</th>
                                                 <th className="py-2">Result</th>
                                             </tr>
                                         </thead>
@@ -202,7 +238,6 @@ export default function IbcShow({ ibcId }: Props) {
                                                         <p className="text-[10px] text-slate-500">{log.previousProductName}</p>
                                                     </td>
                                                     <td className="py-2.5 pr-4">{log.cleaningMethod}</td>
-                                                    <td className="py-2.5 pr-4">{log.qaVerifiedBy}</td>
                                                     <td className="py-2.5">
                                                         <StatusBadge status={log.result} />
                                                     </td>

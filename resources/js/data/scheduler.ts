@@ -101,7 +101,7 @@ export const SCHEDULE_CONFLICTS: ScheduleConflict[] = [
         description: 'Two 1000L Beta-Lactam IBCs are currently in 90-minute post-compression CIP wash; next granulation slot starts in 45 min.',
         affectedBatches: ['B-2026-1185'],
         affectedResource: 'IBC Wash Bay 02 (1000L Beta-Lactam)',
-        suggestedAction: 'Delay Granulation start by 45 min or reserve IBC-081-1000L upon QA swab release',
+        suggestedAction: 'Delay Granulation start by 45 min or reserve IBC-081-1000L once its 90-minute clean completes',
     },
     {
         id: 'CNF-04',
